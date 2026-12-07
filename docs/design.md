@@ -282,7 +282,11 @@ changes:
 
 The webhook's serving certificate is self-managed, like the demo injector's,
 but kept in a Secret so every controller replica serves the same chain. The
-bindings API uses the same certificate.
+bindings API uses the same certificate. Its keys, like the pod CA's, are
+P-384. An older install keeps its P-256 CA, and its P-256 leaf until the next
+renewal. Replacing the CA is disruptive: delete the `waterwheel-tls` Secret and
+restart the controller; injected pods can't reach the bindings API until they
+are restarted too, since their proxies carry the old CA.
 
 **CA trust, with no manual steps.** When the sidecar starts, it writes a
 combined bundle: the Mozilla roots (embedded from `x509roots/fallback/bundle`)

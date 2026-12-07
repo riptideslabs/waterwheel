@@ -207,7 +207,7 @@ func issue(old map[string][]byte, dnsNames []string, ttl time.Duration) (map[str
 		}
 	}
 
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +255,9 @@ func loadCA(data map[string][]byte) (*x509.Certificate, *ecdsa.PrivateKey, []byt
 }
 
 func newCA() (*x509.Certificate, *ecdsa.PrivateKey, []byte, []byte, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	// P-384: the smallest curve CNSA allows.
+	// A P-256 CA from an older release stays until the Secret is deleted.
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}

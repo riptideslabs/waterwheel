@@ -56,7 +56,8 @@ func LoadOrCreateCA(dir string) (*CA, error) {
 		return ca, nil
 	}
 
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	// P-384: the smallest curve CNSA allows.
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +126,7 @@ func (c *CA) Leaf(host string) (*tls.Certificate, error) {
 		return l, nil
 	}
 
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, err
 	}
