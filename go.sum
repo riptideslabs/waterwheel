@@ -228,8 +228,8 @@ go.opentelemetry.io/proto/otlp v1.11.0 h1:5rrYs0Ykyj50sdU/JU0x8etU+LubXWb+gED6Tb
 go.opentelemetry.io/proto/otlp v1.11.0/go.mod h1:SmVizdCOAm3XBtG1g1NnOdhW6jtddT72hLMhv8VwA8E=
 go.opentelemetry.io/proto/slim/otlp v1.11.1 h1:qf2OA3kQcIDXh3q7b6kc0IzRe8BFXlVIlH5uaOACrVQ=
 go.opentelemetry.io/proto/slim/otlp v1.11.1/go.mod h1:15pWfj6/rYjQzyrC3ZGQoZ0rNgLqI/Lk+jFgYgV4UIE=
-go.riptides.io/tokenex v0.7.0 h1:jq+vAvz2WDFdKIzQNTcyF5BVZmgSKo5OUIaHieBTyeU=
-go.riptides.io/tokenex v0.7.0/go.mod h1:detz724IdCWSgV9BzXJwW6DpJ/lHlGFTP36oeKcMgqs=
+go.riptides.io/tokenex v0.9.0 h1:vSJvtUlya0CIpkBQveG65H07c0CIwQElAgUpLxU27dU=
+go.riptides.io/tokenex v0.9.0/go.mod h1:NKpC2QYPPLamQ8Ngi1as7q9agK4b9MoCgEb7hMsrxps=
 go.uber.org/atomic v1.7.0/go.mod h1:fEN4uk6kAWBTFdckzkM89CLk9XfWZrxpCo0nPH17wJc=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=

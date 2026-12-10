@@ -1,6 +1,6 @@
 module go.riptides.io/waterwheel
 
-go 1.26.10
+go 1.26.11
 
 require (
 	github.com/go-jose/go-jose/v4 v4.1.7
@@ -12,7 +12,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/sdk/metric v1.48.0
-	go.riptides.io/tokenex v0.7.0
+	go.riptides.io/tokenex v0.9.0
 	golang.org/x/crypto/x509roots/fallback v0.0.0-20261020153306-9f2b28d4331a
 	k8s.io/api v0.37.1
 	k8s.io/apimachinery v0.37.1

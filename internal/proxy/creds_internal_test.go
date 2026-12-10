@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,8 @@ import (
 	"go.riptides.io/waterwheel/api/v1alpha1"
 	"go.riptides.io/waterwheel/internal/bindings"
 )
+
+const supportNamespace = "support"
 
 var (
 	errTimeout = errors.New("dial tcp: i/o timeout")
@@ -30,13 +33,13 @@ func reports(t *testing.T) (*credentials, *[]string) {
 	t.Helper()
 
 	b := bindings.Binding{
-		Namespace: "support", Name: "support-bot-anthropic",
+		Namespace: supportNamespace, Name: "support-bot-anthropic",
 		Provider: v1alpha1.CredentialSourceSpec{Anthropic: &v1alpha1.AnthropicWIFCredentialProvider{}},
 	}
 
 	var got []string
 
-	c := newCredentials(b, nil, slog.New(slog.DiscardHandler), func(r bindings.Report) {
+	c := newCredentials(nil, b, nil, slog.New(slog.DiscardHandler), func(r bindings.Report) {
 		if r.Binding != "support/support-bot-anthropic" {
 			t.Errorf("report about %q", r.Binding)
 		}
@@ -202,10 +205,10 @@ func TestExchangeMetrics(t *testing.T) {
 
 	reader := sdkmetric.NewManualReader()
 	b := bindings.Binding{
-		Namespace: "support", Name: "support-bot-anthropic",
+		Namespace: supportNamespace, Name: "support-bot-anthropic",
 		Provider: v1alpha1.CredentialSourceSpec{Anthropic: &v1alpha1.AnthropicWIFCredentialProvider{}},
 	}
-	c := newCredentials(b, nil, slog.New(slog.DiscardHandler), nil,
+	c := newCredentials(nil, b, nil, slog.New(slog.DiscardHandler), nil,
 		NewMetrics(sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))))
 
 	c.set(t.Context(), "token", time.Now().Add(time.Hour))
@@ -244,5 +247,21 @@ func TestExchangeMetrics(t *testing.T) {
 	want := map[string]int64{"": 1, "refused": 1, other: 1}
 	if !maps.Equal(got, want) {
 		t.Errorf("exchanges by error.type %v; want %v", got, want)
+	}
+}
+
+// Logs show enough of a token to tell it from another, and nothing of one too
+// short for that to be safe.
+func TestRedact(t *testing.T) {
+	t.Parallel()
+
+	opaque := "5f4dcc3b5aa765d61d8327deb882cf99" // 32 characters
+	if got := redact(opaque); strings.Contains(got, opaque[:4]) || strings.Contains(got, opaque[len(opaque)-4:]) {
+		t.Errorf("redact(%d characters) = %q", len(opaque), got)
+	}
+
+	long := strings.Repeat("a", 8) + strings.Repeat("x", 100) + strings.Repeat("z", 4)
+	if got := redact(long); got != "aaaaaaaa…zzzz" {
+		t.Errorf("redact(long) = %q", got)
 	}
 }
