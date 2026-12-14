@@ -28,6 +28,9 @@ The chart in the repository keeps `appVersion: dev`, for images built locally
 
 ## Verifying a release
 
+The release signs with cosign v3, whose signatures cosign v2 doesn't find
+("no signatures found"), so verify with cosign v3:
+
 ```bash
 cosign verify ghcr.io/riptideslabs/waterwheel-proxy:v0.1.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
