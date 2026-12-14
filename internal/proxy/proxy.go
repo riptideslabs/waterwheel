@@ -359,7 +359,7 @@ func (p *Proxy) intercept(w http.ResponseWriter, host string, port int, rt *rout
 
 	ln := newConnListener(tlsConn)
 	srv := &http.Server{
-		Handler:           p.forwarder(rt, host, port, identity),
+		Handler:           p.forwarder(host, port, rt, identity),
 		ReadHeaderTimeout: 30 * time.Second,
 		ErrorLog:          log.New(io.Discard, "", 0),
 		ConnState: func(_ net.Conn, s http.ConnState) {
@@ -373,15 +373,17 @@ func (p *Proxy) intercept(w http.ResponseWriter, host string, port int, rt *rout
 
 type tokenKey struct{}
 
-// forwarder sends each request on to the destination, host:port, with the
-// binding's token.
-func (p *Proxy) forwarder(rt *route, host string, port int, identity string) http.Handler {
+// forwarder sends each request on to the CONNECT target, host:port, with the
+// binding's token. The binding was matched on that target, so a request that
+// names another host is refused: the token must not follow its Host header.
+func (p *Proxy) forwarder(host string, port int, rt *route, identity string) http.Handler {
 	b := rt.binding
+	connectTarget := net.JoinHostPort(host, strconv.Itoa(port))
 
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.Out.URL.Scheme = "https"
-			pr.Out.URL.Host = pr.In.Host
+			pr.Out.URL.Host = connectTarget
 			pr.Out.Host = pr.In.Host
 
 			for _, h := range strippedHeaders(b) {
@@ -412,6 +414,14 @@ func (p *Proxy) forwarder(rt *route, host string, port int, identity string) htt
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		target := r.Method + " https://" + r.Host + r.URL.Path
+
+		if !sameTarget(r.Host, host, port) {
+			slog.Warn("refused: not the CONNECT target", "request", target, "connect", connectTarget, "identity", identity)
+			writeError(w, http.StatusMisdirectedRequest, "invalid_request_error",
+				fmt.Sprintf("waterwheel-proxy: request for %s on a connection to %s", r.Host, connectTarget))
+
+			return
+		}
 
 		tok, err := rt.tokens.Get(r.Context())
 		if err != nil {
@@ -468,6 +478,24 @@ func (p *Proxy) forwarder(rt *route, host string, port int, identity string) htt
 
 		rp.ServeHTTP(rec, r.WithContext(upstream.trace(context.WithValue(r.Context(), tokenKey{}, tok))))
 	})
+}
+
+// sameTarget reports whether a request's Host names the CONNECT target. A Host
+// without a port means 443.
+func sameTarget(reqHost, host string, port int) bool {
+	h, p := reqHost, "443"
+
+	if sh, sp, err := net.SplitHostPort(reqHost); err == nil {
+		h, p = sh, sp
+	} else {
+		h = strings.TrimSuffix(strings.TrimPrefix(h, "["), "]")
+	}
+
+	return p == strconv.Itoa(port) && normalizeHost(h) == normalizeHost(host)
+}
+
+func normalizeHost(host string) string {
+	return strings.ToLower(strings.TrimSuffix(host, "."))
 }
 
 // writeError answers in the shape of Anthropic's API errors; OpenAI clients
