@@ -4,7 +4,10 @@ package certs_test
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/x509"
+	"encoding/pem"
 	"testing"
 
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -30,6 +33,19 @@ func TestEnsure(t *testing.T) {
 
 	if _, err := first.Cert.Leaf.Verify(x509.VerifyOptions{DNSName: names[0], Roots: roots}); err != nil {
 		t.Fatalf("serving cert doesn't verify against its CA: %v", err)
+	}
+
+	block, _ := pem.Decode(first.CAPEM)
+
+	ca, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, cert := range []*x509.Certificate{ca, first.Cert.Leaf} {
+		if k, ok := cert.PublicKey.(*ecdsa.PublicKey); !ok || k.Curve != elliptic.P384() {
+			t.Errorf("%s: want an ECDSA P-384 key", cert.Subject.CommonName)
+		}
 	}
 
 	// A second replica gets the same certificate from the Secret.

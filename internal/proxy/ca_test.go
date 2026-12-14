@@ -4,6 +4,8 @@ package proxy_test
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/x509"
 	"os"
 	"path/filepath"
@@ -41,6 +43,12 @@ func TestCASurvivesRestart(t *testing.T) {
 
 	if _, err := leaf.Leaf.Verify(x509.VerifyOptions{DNSName: "api.anthropic.com", Roots: roots}); err != nil {
 		t.Fatalf("leaf doesn't verify against the pod CA: %v", err)
+	}
+
+	for _, cert := range []*x509.Certificate{first.Cert, leaf.Leaf} {
+		if k, ok := cert.PublicKey.(*ecdsa.PublicKey); !ok || k.Curve != elliptic.P384() {
+			t.Errorf("%s: want an ECDSA P-384 key", cert.Subject.CommonName)
+		}
 	}
 }
 
