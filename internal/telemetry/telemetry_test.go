@@ -94,6 +94,20 @@ func TestSetupEnabled(t *testing.T) {
 	_ = stop(t.Context()) // Flushing to nowhere fails, which doesn't matter here.
 }
 
+// A malformed OTEL_RESOURCE_ATTRIBUTES leaves out what it can't parse, rather
+// than failing the process.
+func TestSetupMalformedResourceAttributes(t *testing.T) {
+	t.Setenv(endpoint, "http://127.0.0.1:1")
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "team")
+
+	stop, err := telemetry.Setup(t.Context(), "waterwheel-proxy", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = stop(t.Context())
+}
+
 // What's recorded reaches an OTLP endpoint, at the latest when Setup's
 // function flushes it.
 func TestSetupExports(t *testing.T) {

@@ -6,6 +6,7 @@ package telemetry
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -43,11 +44,6 @@ func Setup(ctx context.Context, service, version string) (func(context.Context) 
 		return func(context.Context) error { return nil }, nil
 	}
 
-	exporter, err := newExporter(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	attrs := []resource.Option{
 		resource.WithAttributes(semconv.ServiceName(service), semconv.ServiceVersion(version)),
 		resource.WithTelemetrySDK(),
@@ -64,6 +60,16 @@ func Setup(ctx context.Context, service, version string) (func(context.Context) 
 	attrs = append(attrs, resource.WithFromEnv())
 
 	res, err := resource.New(ctx, attrs...)
+	if err != nil {
+		if res == nil {
+			return nil, err
+		}
+
+		// Such as a malformed OTEL_RESOURCE_ATTRIBUTES: the rest still holds.
+		slog.Warn("metrics resource is incomplete", "err", err)
+	}
+
+	exporter, err := newExporter(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -128,7 +128,11 @@ func run(listen, controller, tokens, bundle, caKeyDir string, spire bool) error 
 	// Metrics are off unless the OTEL_* variables name an OTLP endpoint.
 	stopMetrics, err := telemetry.Setup(ctx, "waterwheel-proxy", version.Version())
 	if err != nil {
-		return err
+		// Metrics are optional; a mistake in their settings mustn't keep the
+		// sidecar, and so the app, from starting.
+		slog.Warn("metrics are off", "err", err)
+
+		stopMetrics = func(context.Context) error { return nil }
 	}
 
 	defer func() {
