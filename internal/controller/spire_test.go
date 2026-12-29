@@ -30,6 +30,7 @@ import (
 const (
 	trustDomain = "waterwheel.test"
 	saKey       = "k8s:pod:serviceaccount"
+	spireSource = "spire"
 )
 
 var clusterSPIFFEID = schema.GroupVersionKind{Group: "spire.spiffe.io", Version: "v1alpha1", Kind: "ClusterSPIFFEID"}
@@ -102,7 +103,7 @@ func TestMutateSPIRE(t *testing.T) {
 		env[e.Name] = e.Value
 	}
 
-	if env["WATERWHEEL_IDENTITY_SOURCE"] != "spire" ||
+	if env["WATERWHEEL_IDENTITY_SOURCE"] != spireSource ||
 		env["SPIFFE_ENDPOINT_SOCKET"] != "unix://"+controller.WorkloadAPIDir+"/spire-agent.sock" {
 		t.Errorf("sidecar env = %v", env)
 	}

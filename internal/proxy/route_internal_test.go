@@ -43,8 +43,8 @@ func TestRemovedBindingStopsServingItsToken(t *testing.T) {
 	// Real credentials, with a token as if an exchange had delivered it. The
 	// binding names no provider, so run only waits for its route to end.
 	p.NewTokens = func(ctx context.Context, _ string, b bindings.Binding) Tokens {
-		c := newCredentials(ctx.Done(), b, nil, slog.New(slog.DiscardHandler), nil)
-		c.set(token, time.Now().Add(time.Hour))
+		c := newCredentials(ctx.Done(), b, nil, slog.New(slog.DiscardHandler), nil, nil)
+		c.set(ctx, token, time.Now().Add(time.Hour))
 
 		go c.run(ctx)
 
@@ -88,7 +88,7 @@ func TestRemovedBindingStopsServingItsToken(t *testing.T) {
 	port, _ := strconv.Atoi(portStr)
 
 	p.Update(t.Context(), bindings.Snapshot{Identity: "ns/support/sa/bot", Bindings: []bindings.Binding{{
-		Namespace: "support", Name: "bot", Header: "Authorization",
+		Namespace: supportNamespace, Name: "bot", Header: "Authorization",
 		Destinations: []v1alpha1.Destination{{Host: host, Port: int32(port)}},
 	}}})
 
@@ -123,8 +123,8 @@ func TestCredentialsEndWithTheirRoute(t *testing.T) {
 	for range 1000 {
 		ctx, cancel := context.WithCancel(t.Context())
 
-		c := newCredentials(ctx.Done(), bindings.Binding{}, nil, slog.New(slog.DiscardHandler), nil)
-		c.set("provider-token", time.Now().Add(time.Hour))
+		c := newCredentials(ctx.Done(), bindings.Binding{}, nil, slog.New(slog.DiscardHandler), nil, nil)
+		c.set(ctx, "provider-token", time.Now().Add(time.Hour))
 
 		if tok, err := c.Get(t.Context()); err != nil || tok == "" {
 			t.Fatalf("before the route ended: %q, %v", tok, err)
